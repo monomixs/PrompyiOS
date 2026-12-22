@@ -1,0 +1,22 @@
+name: Prompy
+packages:
+  ZipArchive: {url: https://github.com/ZipArchive/ZipArchive, from: 2.4.0}
+options:
+  deploymentTarget: {iOS: "26.0"}
+targets:
+  Prompy:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    dependencies:
+      - package: ZipArchive
+    settings:
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      PRODUCT_BUNDLE_IDENTIFIER: com.wedley.prompy
+      TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: Info.plist
+      properties:
+        UILaunchScreen: {}
+        NSFaceIDUsageDescription: Unlock your prompts and vault.
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
