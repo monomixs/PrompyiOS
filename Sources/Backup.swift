@@ -18,16 +18,15 @@ struct BackupSection: View {
             Button {
                 Task { if await authenticate(vault ? "Export the vault" : "Export prompts") { export() } }
             } label: {
-                RowLabel(title: vault ? "Export Vault" : "Export Prompts", detail: "Save a password-protected ZIP", icon: "square.and.arrow.up")
+                Label(vault ? "Export Vault" : "Export Prompts", systemImage: "square.and.arrow.up")
             }.disabled(password.isEmpty)
             if let file { ShareLink("Save Backup File", item: file) }
             Button { importing = true } label: {
-                RowLabel(title: vault ? "Import Vault" : "Import Prompts", detail: "Restore from a ZIP backup", icon: "square.and.arrow.down")
+                Label(vault ? "Import Vault" : "Import Prompts", systemImage: "square.and.arrow.down")
             }
-        } header: { SectionTitle(vault ? "Vault Data" : "Data Management") } footer: {
+        } header: { Text(vault ? "Vault Data" : "Data Management") } footer: {
             Text(message.isEmpty ? "For an encrypted import, enter its password first." : message)
         }
-        .cardRows()
         .fileImporter(isPresented: $importing, allowedContentTypes: [.zip]) { result in
             if case .success(let url) = result {
                 Task { if await authenticate("Import prompts") { load(url) } }

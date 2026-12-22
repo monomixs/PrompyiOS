@@ -162,7 +162,7 @@ struct CloudSection: View {
             Button {
                 if vaultOnly { upload { $0.isVault } } else { choosing = true }
             } label: {
-                RowLabel(title: vaultOnly ? "Upload Vault to Cloud" : "Upload Prompts", detail: "Back up to your Backendless account", icon: "icloud.and.arrow.up")
+                Label(vaultOnly ? "Upload Vault to Cloud" : "Upload Prompts", systemImage: "icloud.and.arrow.up")
             }
                 .disabled(cloud.busy || store.prompts.isEmpty)
                 .confirmationDialog("What should be uploaded?", isPresented: $choosing, titleVisibility: .visible) {
@@ -173,16 +173,15 @@ struct CloudSection: View {
             Button {
                 Task { if await authenticate("Fetch prompts, including the vault") { await cloud.fetch(into: store) } }
             } label: {
-                RowLabel(title: "Fetch from Cloud", detail: "Pull prompts from Backendless", icon: "icloud.and.arrow.down")
+                Label("Fetch from Cloud", systemImage: "icloud.and.arrow.down")
             }.disabled(cloud.busy)
-        } header: { SectionTitle("Cloud Sync") } footer: { Text(cloud.status) }
-        .cardRows()
+        } header: { Text("Cloud Sync") } footer: { Text(cloud.status) }
 
         if !vaultOnly {
         Section {
             TextField("App ID (blank uses the default)", text: $app).autocorrectionDisabled()
             SecureField("REST API key", text: $key)
-        } header: { SectionTitle("API Configuration") }.cardRows()
+        } header: { Text("API Configuration") }
 
         Section {
             Button("Delete All Local Data", systemImage: "trash", role: .destructive) { wiping = true }
@@ -196,7 +195,7 @@ struct CloudSection: View {
                         }
                     }
                 }
-        }.cardRows()
+        }
         }
     }
 
