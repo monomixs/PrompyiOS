@@ -3,7 +3,10 @@ import ZipArchive
 
 /// Backendless sync, using the same folders and ZIP layout as the Android app.
 @MainActor @Observable final class Cloud {
-    var status = ""
+    var log: [String] = []
+    var status = "" {
+        didSet { if !status.isEmpty { log.append("\(Date.now.formatted(date: .omitted, time: .standard))  \(status)") } }
+    }
     var busy = false
     static let defaultApp = "A2151141-C723-467B-B96A-6FB8C341314B"
 
@@ -33,7 +36,7 @@ import ZipArchive
         var done = 0, failure = ""
         for (i, p) in prompts.enumerated() {
             status = "Uploading \(i + 1) of \(prompts.count)…"
-            do { try await send(p); done += 1 } catch { failure = error.localizedDescription }
+            do { try await send(p); done += 1 } catch { failure = error.localizedDescription; status = "\(p.title): \(failure)" }
         }
         status = failure.isEmpty ? "Uploaded \(done) prompts." : "Uploaded \(done) of \(prompts.count). \(failure)"
     }
@@ -119,7 +122,7 @@ import ZipArchive
                         if let uuid = UUID(uuidString: id) { p.id = uuid }
                         store.upsert(p); added += 1
                     }
-                } catch { failed += 1 }
+                } catch { failed += 1; status = "\(file.name): \(error.localizedDescription)" }
             }
             status = "Added \(added), moved \(moved)" + (failed > 0 ? ", \(failed) failed." : ".")
         } catch { status = error.localizedDescription }
@@ -191,7 +194,8 @@ struct CloudSection: View {
                         Task {
                             guard await authenticate("Delete all data") else { return }
                             store.deleteAll()
-                            for k in ["appLock", "accent", "look", "blKey", "blApp"] { UserDefaults.standard.removeObject(forKey: k) }
+                            for k in ["appLock", "accent", "look", "blKey", "blApp", "appBio", "vaultBio"] { UserDefaults.standard.removeObject(forKey: k) }
+                            PIN.set("app", nil); PIN.set("vault", nil)
                         }
                     }
                 }

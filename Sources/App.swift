@@ -41,19 +41,6 @@ func authenticate(_ reason: String) async -> Bool {
     (try? await LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) ?? false
 }
 
-struct LockView: View {
-    let title: String
-    @Binding var unlocked: Bool
-    var body: some View {
-        ContentUnavailableView {
-            Label(title, systemImage: "lock.fill")
-        } actions: {
-            Button("Unlock", systemImage: "faceid") { Task { unlocked = await authenticate(title) } }
-                .buttonStyle(.glassProminent).controlSize(.large)
-        }
-    }
-}
-
 @main struct PrompyApp: App {
     @Environment(\.scenePhase) private var phase
     @AppStorage("appLock") private var appLock = false
@@ -67,7 +54,7 @@ struct LockView: View {
         WindowGroup {
             Group {
                 if appLock && !unlocked {
-                    LockView(title: "Prompy is Locked", unlocked: $unlocked)
+                    LockView(title: "Prompy is Locked", slot: "app", unlocked: $unlocked)
                 } else {
                     TabView {
                         Tab("Library", systemImage: "square.grid.2x2") { LibraryView() }

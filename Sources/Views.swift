@@ -10,6 +10,7 @@ struct LibraryView: View {
     @State private var selection: Set<UUID> = []
     @State private var showVault = false
     @State private var confirmBulk = false
+    @State private var exporting = false
     @Environment(\.scenePhase) private var phase
     @Environment(Store.self) private var store
     @Environment(Cloud.self) private var cloud
@@ -50,6 +51,7 @@ struct LibraryView: View {
 
     private var presented: some View {
         screen
+            .sheet(isPresented: $exporting) { ExportSheet(prompts: chosen) }
             .sheet(item: $editing) { (p: Prompt) in EditorView(prompt: p) }
             .fullScreenCover(isPresented: $showVault) { VaultScreen() }
             .onChange(of: phase) { _, new in
@@ -190,7 +192,7 @@ struct LibraryView: View {
                 selecting = false
                 Task { await cloud.upload(picked) }
             }.disabled(cloud.busy)
-            ShareLink(item: chosen.map(\.content).joined(separator: "\n\n"))
+            Button("Export ZIP", systemImage: "square.and.arrow.up") { exporting = true }
         }
         .labelStyle(.iconOnly).font(.title2).padding(18).glassEffect()
         .disabled(selection.isEmpty)
@@ -261,6 +263,16 @@ struct EditorView: View {
                 TextField("Title", text: $prompt.title)
                 Section("Prompt") { TextField("Describe the image…", text: $prompt.content, axis: .vertical).lineLimit(6...) }
                 Section("Tags, separated by commas") { TextField("portrait, cinematic", text: $tagText).textInputAutocapitalization(.never) }
+                if !knownTags.isEmpty {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 8) {
+                            ForEach(knownTags, id: \.self) { t in
+                                Button(t, systemImage: currentTags.contains(t) ? "checkmark" : "plus") { toggle(t) }
+                                    .buttonStyle(.bordered)
+                            }
+                        }
+                    }.scrollIndicators(.hidden)
+                }
                 Section("Reference Images") {
                     ForEach(prompt.images, id: \.self) { d in
                         if let img = UIImage(data: d) { Image(uiImage: img).resizable().scaledToFit().frame(maxHeight: 200) }
@@ -296,6 +308,15 @@ struct EditorView: View {
             .interactiveDismissDisabled()
         }
     }
+    private var currentTags: [String] {
+        tagText.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+    private var knownTags: [String] { Set(store.prompts.filter { $0.isVault == prompt.isVault }.flatMap(\.tags)).sorted() }
+    private func toggle(_ t: String) {
+        var tags = currentTags
+        if tags.contains(t) { tags.removeAll { $0 == t } } else { tags.append(t) }
+        tagText = tags.joined(separator: ", ")
+    }
     private func fit(_ s: CGSize) -> CGSize {
         let k = min(1, 1600 / max(s.width, s.height))
         return CGSize(width: s.width * k, height: s.height * k)
@@ -317,7 +338,7 @@ struct VaultScreen: View {
     var body: some View {
         Group {
             if open { LibraryView(vault: true, close: { dismiss() }) }
-            else { VStack { LockView(title: "Unlock Vault", unlocked: $open); Button("Cancel") { dismiss() }.padding() } }
+            else { VStack { LockView(title: "Unlock Vault", slot: "vault", unlocked: $open); Button("Cancel") { dismiss() }.padding() } }
         }.blur(radius: phase == .active ? 0 : 30)
     }
 }

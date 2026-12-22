@@ -63,8 +63,10 @@ struct AdvancedView: View {
                     Task { if await authenticate("Change app lock") { appLock = new } }
                 })) { Label("App Entry Lock", systemImage: "faceid") }
             } header: { Text("System Security") }
+            PINSection()
             BackupSection(vault: false)
             CloudSection(vaultOnly: false)
+            Section { NavigationLink("Sync Console") { ConsoleView() } }
         }.nativeList().navigationTitle("Advanced Settings").navigationBarTitleDisplayMode(.inline)
     }
 }
